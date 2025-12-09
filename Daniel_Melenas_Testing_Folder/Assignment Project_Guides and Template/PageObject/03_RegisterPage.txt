@@ -1,0 +1,86 @@
+#******************** Settings ************************
+
+*** Settings ***
+Documentation    Test suite for GitLab User Registration Page covering positive and negative scenarios. 
+...              Includes validation of mandatory fields, email format, unique username requirement, and security checks.
+...              Ensures the registration form behaves correctly with valid and invalid input.
+
+Pre Condition    User is on the GitLab registration page and has access to create a new account.
+Post Condition   New user account is created only for positive test case. No accounts are created for negative tests.
+Tags             regression    smoke    registration
+
+
+#******************* Common Variables ********************
+
+*** Variables ***
+# NOTE: Remove any personal credentials before submission
+
+LoginUrl                https://gitlab.com/users/sign_up
+Valid_Username          testuser_demo01
+Valid_Email             testuser_demo01@example.com
+Valid_Password          TestUser@123
+
+Existing_Username       testuser_demo01        # same username used in positive scenario
+Invalid_Email           testuser_demo01example.com
+Empty_Password          ${EMPTY}
+
+
+#******************** Test Cases *************************
+
+*** Test Cases ***
+
+Register user with valid username and password
+    [Documentation]    Verify that user registration works with valid username, email, and password.
+    Given User navigates to registration page
+    When User enters username    ${Valid_Username}
+    And User enters email        ${Valid_Email}
+    And User enters password     ${Valid_Password}
+    And User completes recaptcha
+    And User submits the registration form
+    Then Registration should be successful
+    And A confirmation or verification email should be displayed
+    And User account is created in the system
+
+Register user with same above username
+    [Documentation]    Verify that the system does not allow registering an already existing username.
+    Given User navigates to registration page
+    When User enters username    ${Existing_Username}
+    And User enters email        test_duplicate@example.com
+    And User enters password     ${Valid_Password}
+    And User completes recaptcha
+    And User submits the registration form
+    Then Error message should be shown    Username already taken
+    And Registration attempt should fail
+    And No new account should be created
+
+Register user with empty password
+    [Documentation]    Ensure password field validation works when the password is left empty.
+    Given User navigates to registration page
+    When User enters username    newUserExample
+    And User enters email        newUser@example.com
+    And User enters password     ${Empty_Password}
+    And User completes recaptcha
+    And User submits the registration form
+    Then Error message should be shown    Password cannot be empty
+    And Registration attempt should fail
+
+Register user with invalid email
+    [Documentation]    Validate email format checks when an invalid email is used.
+    Given User navigates to registration page
+    When User enters username    newInvalidEmailUser
+    And User enters email        ${Invalid_Email}
+    And User enters password     ${Valid_Password}
+    And User completes recaptcha
+    And User submits the registration form
+    Then Error message should be shown    Enter a valid email address
+    And Registration should not proceed
+
+Register user without recaptcha
+    [Documentation]    Ensure registration fails if recaptcha is not completed.
+    Given User navigates to registration page
+    When User enters username    noCaptchaUser
+    And User enters email        noCaptcha@example.com
+    And User enters password     ${Valid_Password}
+    And User submits the registration form    # No recaptcha step here
+    Then Error message should be shown    Please verify that you are human
+    And Registration attempt should fail

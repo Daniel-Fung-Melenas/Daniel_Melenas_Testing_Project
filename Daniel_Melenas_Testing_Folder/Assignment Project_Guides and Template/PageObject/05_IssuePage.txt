@@ -1,0 +1,71 @@
+#******************** Settings ************************
+
+*** Settings ***
+Documentation    Test suite for GitLab Issue Page including CRUD operations (Create, Read, Update, Delete).
+...              Validates issue creation, renaming, duplicate handling, and deletion functionality.
+
+Pre Condition    User is logged in and at least one project exists to contain issues.
+Post Condition   Only the valid issues created in positive scenarios will remain unless deleted intentionally.
+Tags             regression    smoke    issue    CRUD
+
+
+#******************* Common Variables ********************
+
+*** Variables ***
+# NOTE: Remove personal credentials before submission.
+
+Issue_Name_One            FirstIssueDemo
+Issue_Name_Two            SecondIssueDemo
+Updated_Issue_Name        UpdatedIssueDemo
+Duplicate_Issue_Name      UpdatedIssueDemo        # used for duplicate name testing
+Issue_Description         This is a test issue created during automated testing.
+
+
+#******************** Test Cases *************************
+
+*** Test Cases ***
+
+Create issue
+    [Documentation]    Verify that a new issue can be successfully created inside an existing project.
+    Given User is inside an existing project with issue tracking enabled
+    When User navigates to the Issues tab
+    And User clicks "New issue"
+    And User enters issue title    ${Issue_Name_One}
+    And User enters issue description    ${Issue_Description}
+    And User submits the issue creation form
+    Then Issue should be created successfully
+    And Issue title should be displayed as    ${Issue_Name_One}
+    And Confirmation message should be shown    created successfully
+
+Update name of issue
+    [Documentation]    Validate that the title of an existing issue can be updated.
+    Given Issue    ${Issue_Name_One}    exists in the project
+    When User opens the issue
+    And User clicks "Edit title"
+    And User updates issue title to    ${Updated_Issue_Name}
+    And User saves the updated issue
+    Then Issue title should be updated successfully
+    And Updated issue name should be displayed as    ${Updated_Issue_Name}
+    And Confirmation message should be shown    updated successfully
+
+Create second issue with previous updated name
+    [Documentation]    Verify that an additional issue can be created using another (different) name.
+    Given Updated issue    ${Updated_Issue_Name}    exists
+    When User navigates to the Issues tab
+    And User clicks "New issue"
+    And User enters issue title    ${Issue_Name_Two}
+    And User enters issue description    ${Issue_Description}
+    And User submits the issue creation form
+    Then Second issue should be created successfully
+    And Issue title should be displayed as    ${Issue_Name_Two}
+    And Confirmation message should be shown    created successfully
+
+Delete first issue
+    [Documentation]    Validate that an issue can be deleted successfully from the project.
+    Given Issue    ${Updated_Issue_Name}    exists in the project
+    When User opens the issue page
+    And User clicks "Delete issue"
+    And User confirms deletion
+    Then Issue should be deleted successfully
+    And Confirmation message should be shown    deleted successfully
+    And Issue should no longer appear in the issue list

@@ -1,0 +1,89 @@
+#******************** Settings ************************
+
+*** Settings ***
+Documentation    Test suite for GitLab Project Page including CRUD operations (Create, Read, Update, Delete).
+...              Validates project creation with blank and template options, name updates, deletion workflow,
+...              success messages, and error handling for duplicate project names.
+
+Pre Condition    User is logged in successfully and navigates to the GitLab Projects dashboard.
+Post Condition   Projects created during testing remain only for positive tests. Deleted projects are removed from the workspace.
+Tags             regression    smoke    project    CRUD
+
+
+#******************* Common Variables ********************
+
+*** Variables ***
+# NOTE: Remove personal credentials before submission.
+
+New_Project_Name             FirstProjectDemo
+Template_Project_Name        TemplateProjectDemo
+Updated_Project_Name         UpdatedProjectDemo
+Duplicate_Project_Name       FirstProjectDemo          # used for negative test case
+Project_Description          This is an automated test project
+
+
+#******************** Test Cases *************************
+
+*** Test Cases ***
+
+Create blank project
+    [Documentation]    Verify that a new blank GitLab project can be created successfully.
+    Given User is on the GitLab Projects dashboard
+    When User clicks "New project"
+    And User selects "Create blank project"
+    And User enters project name    ${New_Project_Name}
+    And User enters project description    ${Project_Description}
+    And User submits project creation form
+    Then Project should be created successfully
+    And Success message should be displayed    Project '${New_Project_Name}' was successfully created.
+    And Project should appear in the project list
+
+Create template project
+    [Documentation]    Validate that a project can be created from a GitLab template.
+    Given User is on the GitLab Projects dashboard
+    When User clicks "New project"
+    And User selects "Create from template"
+    And User chooses a default template
+    And User enters project name    ${Template_Project_Name}
+    And User submits project creation form
+    Then Template project should be created successfully
+    And Project should appear in the project list
+    And Success message should be displayed    Project '${Template_Project_Name}' was successfully created.
+
+Update name of template project
+    [Documentation]    Validate that an existing project name can be updated successfully.
+    Given Template project    ${Template_Project_Name}    exists
+    When User opens the project settings page
+    And User updates project name to    ${Updated_Project_Name}
+    And User saves the changes
+    Then Project name should be updated successfully
+    And Success message should be displayed    Project '${Updated_Project_Name}' was successfully updated.
+    And Updated project name should appear in the project list
+
+Delete template project
+    [Documentation]    Verify that a project can be deleted from GitLab.
+    Given Updated project    ${Updated_Project_Name}    exists
+    When User navigates to the project settings delete section
+    And User confirms the project deletion
+    Then Project should be deleted successfully
+    And Success message should be displayed    Project '${Updated_Project_Name}' was successfully deleted.
+    And Project should no longer appear in the project list
+
+Validate that message is showing Project 'First project' was successfully created.
+    [Documentation]    Ensure the success message displays after creating a blank project.
+    Given Project    ${New_Project_Name}    was recently created
+    When User views the project creation confirmation
+    Then Success message should be displayed    Project '${New_Project_Name}' was successfully created.
+
+
+# Negative Test Case
+
+Create a blank project with the previous same name
+    [Documentation]    Validate that GitLab prevents creating a project with a duplicate name.
+    Given Project named    ${Duplicate_Project_Name}    already exists
+    When User clicks "New project"
+    And User selects "Create blank project"
+    And User enters project name    ${Duplicate_Project_Name}
+    And User submits project creation form
+    Then Error message should be displayed    Name has already been taken
+    And Project creation should fail
